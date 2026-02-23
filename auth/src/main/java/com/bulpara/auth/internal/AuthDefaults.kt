@@ -20,3 +20,14 @@ internal object IconSize {
     val lg = 48.dp
     val xxl = 72.dp
 }
+
+internal object HeroArea {
+    val heightFraction = 0.55f
+}
+
+internal object GlassCircle {
+    val size = 160.dp
+    val iconSize = 96.dp
+    val backgroundAlpha = 0.15f
+    val iconAlpha = 0.9f
+}
