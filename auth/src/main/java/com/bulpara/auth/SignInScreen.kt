@@ -62,15 +62,16 @@ fun SignInScreen(
     val context = LocalContext.current
 
     var heroVisible by remember { mutableStateOf(false) }
-    val highlightVisible = remember {
-        config.branding.featureHighlights.map { mutableStateOf(false) }
+    val highlights = config.branding.featureHighlights
+    val highlightVisible = remember(highlights.size) {
+        highlights.map { mutableStateOf(false) }
     }
 
     LaunchedEffect(authState) {
         if (authState is AuthState.SignedIn) onSignedIn()
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(highlights.size) {
         heroVisible = true
         // Stagger highlights after hero animation completes
         delay(HighlightRow.heroAnimDurationMs.toLong())
