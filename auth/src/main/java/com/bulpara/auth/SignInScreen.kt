@@ -9,17 +9,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,7 +46,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bulpara.auth.internal.CornerRadius
 import com.bulpara.auth.internal.GlassCircle
 import com.bulpara.auth.internal.HeroArea
+import com.bulpara.auth.internal.HighlightRow
 import com.bulpara.auth.internal.Spacing
+import kotlinx.coroutines.delay
 
 @Composable
 fun SignInScreen(
@@ -56,14 +61,23 @@ fun SignInScreen(
     val authState by viewModel.authManager.authState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    var visible by remember { mutableStateOf(false) }
+    var heroVisible by remember { mutableStateOf(false) }
+    val highlightVisible = remember {
+        config.branding.featureHighlights.map { mutableStateOf(false) }
+    }
 
     LaunchedEffect(authState) {
         if (authState is AuthState.SignedIn) onSignedIn()
     }
 
     LaunchedEffect(Unit) {
-        visible = true
+        heroVisible = true
+        // Stagger highlights after hero animation completes
+        delay(HighlightRow.heroAnimDurationMs.toLong())
+        highlightVisible.forEachIndexed { index, state ->
+            delay(HighlightRow.staggerDelayMs.toLong() * index)
+            state.value = true
+        }
     }
 
     Surface(
@@ -75,8 +89,8 @@ fun SignInScreen(
         ) {
             // ── Hero area (top ~55%) ────────────────────────────
             AnimatedVisibility(
-                visible = visible,
-                enter = fadeIn(animationSpec = tween(durationMillis = 600)),
+                visible = heroVisible,
+                enter = fadeIn(animationSpec = tween(durationMillis = HighlightRow.heroAnimDurationMs)),
             ) {
                 Box(
                     modifier = Modifier
@@ -144,8 +158,52 @@ fun SignInScreen(
                     .padding(horizontal = Spacing.xl)
                     .padding(bottom = Spacing.xxl),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.Bottom,
             ) {
+                // Feature highlights
+                if (config.branding.featureHighlights.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        config.branding.featureHighlights.forEachIndexed { index, highlight ->
+                            AnimatedVisibility(
+                                visible = highlightVisible.getOrNull(index)?.value == true,
+                                enter = fadeIn(animationSpec = tween(durationMillis = HighlightRow.animDurationMs)),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = Spacing.xs),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        imageVector = highlight.icon,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(HighlightRow.iconSize),
+                                        tint = config.branding.gradientColors.first()
+                                            .copy(alpha = HighlightRow.iconAlpha),
+                                    )
+
+                                    Spacer(modifier = Modifier.width(Spacing.sm))
+
+                                    Text(
+                                        text = highlight.text,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(Spacing.xl))
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+
                 Button(
                     onClick = {
                         (context as? Activity)?.let { activity ->
