@@ -31,3 +31,11 @@ internal object GlassCircle {
     val backgroundAlpha = 0.15f
     val iconAlpha = 0.9f
 }
+
+internal object HighlightRow {
+    val iconSize = 24.dp
+    val iconAlpha = 0.7f
+    val staggerDelayMs = 150
+    val animDurationMs = 400
+    val heroAnimDurationMs = 600
+}
