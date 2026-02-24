@@ -32,10 +32,13 @@ internal object GlassCircle {
     val iconAlpha = 0.9f
 }
 
-internal object HighlightRow {
-    val iconSize = 24.dp
-    val iconAlpha = 0.7f
-    val staggerDelayMs = 150
-    val animDurationMs = 400
-    val heroAnimDurationMs = 600
+internal object AnimDuration {
+    val heroMs = 600
+}
+
+internal object GoogleButton {
+    val height = 52.dp
+    val iconSize = 20.dp
+    val borderColor = 0xFFDADCE0
+    val textColor = 0xFF1F1F1F
 }

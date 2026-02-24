@@ -4,26 +4,27 @@ import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,14 +42,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bulpara.auth.internal.AnimDuration
 import com.bulpara.auth.internal.CornerRadius
 import com.bulpara.auth.internal.GlassCircle
+import com.bulpara.auth.internal.GoogleButton
+import com.bulpara.auth.internal.GoogleGIcon
 import com.bulpara.auth.internal.HeroArea
-import com.bulpara.auth.internal.HighlightRow
 import com.bulpara.auth.internal.Spacing
-import kotlinx.coroutines.delay
 
 @Composable
 fun SignInScreen(
@@ -62,23 +65,13 @@ fun SignInScreen(
     val context = LocalContext.current
 
     var heroVisible by remember { mutableStateOf(false) }
-    val highlights = config.branding.featureHighlights
-    val highlightVisible = remember(highlights.size) {
-        highlights.map { mutableStateOf(false) }
-    }
 
     LaunchedEffect(authState) {
         if (authState is AuthState.SignedIn) onSignedIn()
     }
 
-    LaunchedEffect(highlights.size) {
+    LaunchedEffect(Unit) {
         heroVisible = true
-        // Stagger highlights after hero animation completes
-        delay(HighlightRow.heroAnimDurationMs.toLong())
-        highlightVisible.forEachIndexed { index, state ->
-            delay(HighlightRow.staggerDelayMs.toLong() * index)
-            state.value = true
-        }
     }
 
     Surface(
@@ -91,7 +84,7 @@ fun SignInScreen(
             // ── Hero area (top ~55%) ────────────────────────────
             AnimatedVisibility(
                 visible = heroVisible,
-                enter = fadeIn(animationSpec = tween(durationMillis = HighlightRow.heroAnimDurationMs)),
+                enter = fadeIn(animationSpec = tween(durationMillis = AnimDuration.heroMs)),
             ) {
                 Box(
                     modifier = Modifier
@@ -152,83 +145,54 @@ fun SignInScreen(
                 }
             }
 
-            // ── Action area (bottom) ────────────────────────────
+            // ── Sign-in area (bottom) ───────────────────────────
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .navigationBarsPadding()
                     .padding(horizontal = Spacing.xl)
-                    .padding(bottom = Spacing.xxl),
+                    .padding(bottom = Spacing.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Bottom,
+                verticalArrangement = Arrangement.Center,
             ) {
-                // Feature highlights
-                if (config.branding.featureHighlights.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        config.branding.featureHighlights.forEachIndexed { index, highlight ->
-                            AnimatedVisibility(
-                                visible = highlightVisible.getOrNull(index)?.value == true,
-                                enter = fadeIn(animationSpec = tween(durationMillis = HighlightRow.animDurationMs)),
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = Spacing.xs),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Icon(
-                                        imageVector = highlight.icon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(HighlightRow.iconSize),
-                                        tint = config.branding.gradientColors.first()
-                                            .copy(alpha = HighlightRow.iconAlpha),
-                                    )
-
-                                    Spacer(modifier = Modifier.width(Spacing.sm))
-
-                                    Text(
-                                        text = highlight.text,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(Spacing.xl))
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-
-                Button(
+                // Google sign-in button
+                OutlinedButton(
                     onClick = {
                         (context as? Activity)?.let { activity ->
                             viewModel.signInWithGoogle(activity)
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(GoogleButton.height),
                     enabled = !uiState.isLoading,
                     shape = RoundedCornerShape(CornerRadius.button),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = config.branding.gradientColors.first(),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = Color.White,
                     ),
+                    border = BorderStroke(1.dp, Color(GoogleButton.borderColor)),
                 ) {
                     if (uiState.isLoading) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(Spacing.lg),
                             strokeWidth = Spacing.xxs,
-                            color = Color.White,
+                            color = config.branding.gradientColors.first(),
                         )
                     } else {
+                        Icon(
+                            imageVector = GoogleGIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(GoogleButton.iconSize),
+                            tint = Color.Unspecified,
+                        )
+
+                        Spacer(modifier = Modifier.width(Spacing.sm))
+
                         Text(
                             text = "Continue with Google",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(GoogleButton.textColor),
                         )
                     }
                 }
