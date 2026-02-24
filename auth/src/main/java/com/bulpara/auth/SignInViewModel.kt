@@ -3,6 +3,7 @@ package com.bulpara.auth
 import android.app.Activity
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -42,8 +43,12 @@ class SignInViewModel(
 
                 authManager.signInWithGoogle(googleIdToken.idToken)
                 _uiState.value = SignInUiState()
+            } catch (_: GetCredentialCancellationException) {
+                _uiState.value = SignInUiState()
             } catch (e: Exception) {
-                _uiState.value = SignInUiState(error = e.message ?: "Sign-in failed")
+                _uiState.value = SignInUiState(
+                    error = "Something went wrong. Please try again.",
+                )
             }
         }
     }
